@@ -6,9 +6,16 @@
 // ("node dev/ota.mjs" republishes updates.json and stamps sw.js/package.json;
 //  "node dev/ota.mjs --check" fails if any of the four disagree).
 // Cutting a release = bump APP_VERSION, write its CHANGELOG entry at the head, run the tool.
-var APP_VERSION = '1.3.4';
+var APP_VERSION = '1.3.5';
 var OTA_ENDPOINT = 'https://anekthegreat.github.io/Compass-EDC/updates.json';
 var CHANGELOG = [
+    { version: '1.3.5', date: 'December 16, 2026', title: 'Time has its own tab, with a converter at the top', items: [
+      '<b>Time</b> now has its own tab, between <b>Convert</b> and <b>Currency</b>. The Time chip is gone from Convert, so Convert is units and measuring again.',
+      'A <b>time converter</b> sits at the top of the Time tab: type a time, choose the place it is in and the place to convert to, and it shows the time there, the day there and how far ahead or behind it is. The two places can be swapped, and <b>Now</b> fills in the current time.',
+      'Both place buttons open a searchable list of about fifty cities plus <b>Your time</b>. The live <b>Right now</b> clock and its place list sit under the converter, and picking a place there also sets the converter&rsquo;s destination.',
+      'The times come from the phone&rsquo;s own time-zone database, so daylight saving is whatever each place is doing on that date, and Settings &rarr; 24-hour time changes every clock in the tab.',
+      'Nothing else changed &mdash; elevation, location, the level, the unit converter, currency, GPS measuring, the AR range finder, permissions and updates are as they were.'
+    ] },
     { version: '1.3.4', date: 'November 12, 2026', title: 'Measuring at a distance', items: [
       'The AR distance reading no longer stops at about thirty metres. The aim angle was clamped to 3 degrees, and eye height divided by tan(3 degrees) is 30.5 m, so every target past roughly thirty metres - a house, a tree, the far end of a field - read the same thirty metres. The floor is gone and the aim is read across the whole range.',
       'The tilt is smoothed before it is used. A single sensor sample drifts by a fraction of a degree, and eye height divided by tan(angle) turns every fraction into metres out there, which is why the number used to jump about. It follows the aim through a low-pass filter now, and says <b>hold steady</b> while the aim is still moving.',
@@ -136,6 +143,9 @@ document.querySelectorAll('nav button').forEach(function(btn){
     // The currency tab asks for a fresh rate the first time it is opened, not on every
     // start: nothing on this screen is needed by the compass or the level.
     if (btn.dataset.screen === 'currency-screen') curOnOpen();
+    // 1.3.5 - the Time tab keeps its own live clock. Its timer runs only while the tab is
+    // on screen, so nothing redraws behind a screen nobody is looking at.
+    if (btn.dataset.screen === 'time-screen') tzOn(); else tzOff();
     if ($(btn.dataset.screen)) $(btn.dataset.screen).scrollTop = 0;
   });
 });
@@ -544,15 +554,6 @@ function setCovDefaults(cat){
 function setCovCat(cat){
   covCat = cat;
   document.querySelectorAll('.cov-chip').forEach(function(c){ c.classList.toggle('on', c.getAttribute('data-cat') === cat); });
-  // 1.3.0 - Time is a chip like the others, but it is not a unit table: it hides the two
-  // converter cards and shows the clock panel in their place, instead of refilling the
-  // selects. Their values are left alone, so going back to Length lands where it was.
-  var isTime = cat === 'time';
-  if ($('cov-unit-card')) $('cov-unit-card').style.display = isTime ? 'none' : '';
-  if ($('cov-method-card')) $('cov-method-card').style.display = isTime ? 'none' : '';
-  if ($('cov-tz-view')) $('cov-tz-view').style.display = isTime ? '' : 'none';
-  if (isTime){ tzOn(); return; }
-  tzOff();
   fillCovSelects();
   updateCovResult();
 }
@@ -567,13 +568,6 @@ function buildCovChips(){
     b.addEventListener('click', function(){ setCovCat(k); });
     row.appendChild(b);
   });
-  // 1.3.0 - the clock, last so the six unit tables keep the order people know.
-  var t = document.createElement('button');
-  t.className = 'cov-chip' + (covCat === 'time' ? ' on' : '');
-  t.setAttribute('data-cat', 'time');
-  t.textContent = 'Time';
-  t.addEventListener('click', function(){ setCovCat('time'); });
-  row.appendChild(t);
 }
 function getCovMethod(cat, from, to){
   if (CONVERTERS[cat].special) return 'To convert: ' + (tempMethod[from + to] || '');
@@ -586,7 +580,6 @@ function getCovEquation(cat, from, to){
   return '1 ' + UNIT_SHORT[from] + ' = ' + numFmt(factor) + ' ' + UNIT_SHORT[to];
 }
 function updateCovResult(){
-  if (covCat === 'time') return; // the clock panel has no two-unit answer to print
   var from = $('cov-from').value, to = $('cov-to').value;
   var v = parseFloat($('cov-value').value);
   $('cov-equation').textContent = getCovEquation(covCat, from, to);
@@ -595,12 +588,13 @@ function updateCovResult(){
   $('cov-result').textContent = resultFmt(convertValue(covCat, v, from, to)) + ' ' + UNIT_SHORT[to];
 }
 
-// ---------- TIME ZONES (1.3.0) ----------
-// The seventh chip of the Convert row: what time it is somewhere else, and how far that is
-// from here. Nothing here is a fixed offset. Every answer comes from Intl, i.e. the
-// time-zone database the phone itself carries, so daylight saving is whatever that place
-// is doing on that date - the clocks in London and New York move on their own dates, and a
-// zone that stopped observing DST last year is simply right.
+// ---------- TIME (1.3.0, own tab 1.3.5) ----------
+// A tab of its own between Convert and Currency. The converter at the top answers what time
+// it is in one place when it is a given time in another; the live clock and searchable list
+// below answer what time it is right now. Nothing here is a fixed offset. Every answer comes
+// from Intl, i.e. the time-zone database the phone itself carries, so daylight saving is
+// whatever each place is doing on that date - the clocks in London and New York move on
+// their own dates, and a zone that stopped observing DST last year is simply right.
 var TZ_KEY = 'cedc_tz_place';
 var TZ_PLACES = [
   ['London', 'United Kingdom', 'Europe/London'],
@@ -672,15 +666,18 @@ function tzSpot(){
   tzPlace = 'Europe/London';
   return TZ_PLACES[0];
 }
+// 'local' (and undefined) mean the phone's own zone; every other value is an IANA zone.
+function tzZone(zone){ return (!zone || zone === 'local') ? undefined : zone; }
 // en-GB for 24-hour (it prints 21:05), the phone's own locale for 12-hour (it prints 9:05 PM),
 // and 24:xx folded back to 00:xx because some locales spell midnight that way.
 function tzClock(zone, d){
-  var opt = { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: !state.use24h };
+  var opt = { hour: '2-digit', minute: '2-digit', hour12: !state.use24h };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
   var s = new Intl.DateTimeFormat(state.use24h ? 'en-GB' : undefined, opt).format(d);
   return s.replace(/^24:/, '00:');
 }
 function tzHereClock(d){
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !state.use24h });
+  return tzClock('local', d);
 }
 function tzHereZone(){
   try {
@@ -689,16 +686,19 @@ function tzHereZone(){
   } catch (e) { return 'your time zone'; }
 }
 function tzDay(zone, d){
-  return new Intl.DateTimeFormat(undefined, { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+  var opt = { weekday: 'long', day: 'numeric', month: 'long' };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
+  return new Intl.DateTimeFormat(undefined, opt).format(d);
 }
 // A zone's offset from UTC in minutes, read off its own wall clock: format the instant in
 // that zone, reassemble those fields as if they were UTC, and compare with the instant.
 function tzOffsetMin(zone, d){
-  var parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone, hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit',
+  var opt = {
+    hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit'
-  }).formatToParts(d);
+  };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
+  var parts = new Intl.DateTimeFormat('en-US', opt).formatToParts(d);
   var p = {};
   for (var i = 0; i < parts.length; i++){ if (parts[i].type !== 'literal') p[parts[i].type] = parts[i].value; }
   var h = parseInt(p.hour, 10); if (h === 24) h = 0;
@@ -727,7 +727,9 @@ function tzDiffShort(mins){
 // yyyy-mm-dd in a zone, which is what makes "tomorrow there" answerable: two places can be
 // on different dates at the same instant.
 function tzStamp(zone, d){
-  return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  var opt = { year: 'numeric', month: '2-digit', day: '2-digit' };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
+  return new Intl.DateTimeFormat('en-CA', opt).format(d);
 }
 function tzStampIndex(s){
   var p = s.split('-');
@@ -782,16 +784,18 @@ function tzBuildList(){
 function tzPick(zone){
   tzPlace = zone;
   storeSet(TZ_KEY, zone);
+  // 1.3.5 - the converter follows the place picked for the live clock, so the tab keeps
+  // one destination instead of making you choose the same place twice.
+  tzcSetTo(zone);
   tzRender();
   tzBuildList();
 }
-// The clock only ticks while it is the thing on screen: a tab change sets covCat away from
-// 'time' and stops the timer, so nothing redraws behind a screen nobody is looking at.
+// The clock only ticks while its own tab is on screen; leaving the tab stops the timer, so
+// nothing redraws behind a screen nobody is looking at.
 function tzTick(){
-  if (covCat !== 'time' || !tzUsable) return;
-  var scr = $('convert-screen'), view = $('cov-convert-view');
+  if (!tzUsable) return;
+  var scr = $('time-screen');
   if (!scr || !scr.classList.contains('active')) return;
-  if (!view || view.style.display === 'none') return;
   tzRender();
   var rows = $('tz-list') ? $('tz-list').querySelectorAll('[data-zone]') : [];
   var now = new Date();
@@ -807,16 +811,266 @@ function tzOn(){
   }
   tzRender();
   tzBuildList();
+  tzcCompute();
   if (!tzTimer) tzTimer = setInterval(tzTick, 10000);
 }
 function tzOff(){
   if (tzTimer){ clearInterval(tzTimer); tzTimer = null; }
 }
-// Called when the 24-hour setting changes, so the clock follows it without waiting a tick.
-function tzRefresh(){ if (covCat === 'time') tzRender(); }
+// Called when the 24-hour setting changes, so every clock follows it without waiting a tick.
+function tzRefresh(){
+  if (!tzUsable) return;
+  tzRender();
+  tzcCompute();
+}
 function tzInit(){
   if ($('tz-search')) $('tz-search').addEventListener('input', tzBuildList);
   if (!tzUsable && $('tz-hint')) $('tz-hint').textContent = 'This phone\u2019s browser cannot look up other time zones.';
+  tzcInit();
+}
+
+// ---- TIME CONVERTER (1.3.5) ----
+// "When it is 09:00 in Tokyo, what time is it in New York?" The input is a wall-clock time
+// in the From zone on that zone's current date; tzWallToInstant turns it into a real instant,
+// and the To zone formats that instant through the same Intl database the live clock uses,
+// so daylight saving and date changes answer correctly on both sides.
+var TZC_KEY = 'cedc_tz_conv';
+var TZC_LOCAL = 'local';
+var tzcSaved = null;
+try { tzcSaved = JSON.parse(storeGet(TZC_KEY) || 'null'); } catch (e) {}
+var tzcFrom = TZC_LOCAL, tzcTo = null;
+var tzcSheetSide = 'from';
+var tzcPopTimer = null;
+
+function tzFindPlace(zone){
+  if (zone === TZC_LOCAL) return ['Your time', tzHereZone(), TZC_LOCAL];
+  for (var i = 0; i < TZ_PLACES.length; i++){
+    if (TZ_PLACES[i][2] === zone) return TZ_PLACES[i];
+  }
+  return null;
+}
+function tzcAllPlaces(){
+  var all = [['Your time', tzHereZone(), TZC_LOCAL]];
+  for (var i = 0; i < TZ_PLACES.length; i++) all.push(TZ_PLACES[i]);
+  return all;
+}
+function tzcMatches(q){
+  q = String(q == null ? '' : q).trim().toLowerCase().replace(/\s+/g, ' ');
+  var all = tzcAllPlaces();
+  if (!q) return all;
+  var exact = [], starts = [], contains = [];
+  for (var i = 0; i < all.length; i++){
+    var p = all[i], city = p[0].toLowerCase();
+    var hay = city + ' ' + p[1].toLowerCase() + ' ' + (p[2] === TZC_LOCAL ? 'local your time' : p[2].toLowerCase());
+    if (city === q) exact.push(p);
+    else if (city.indexOf(q) === 0) starts.push(p);
+    else if (hay.indexOf(q) >= 0) contains.push(p);
+  }
+  return exact.concat(starts, contains);
+}
+function tzAheadMin(fromZone, toZone, d){
+  return tzOffsetMin(toZone, d) - tzOffsetMin(fromZone, d);
+}
+function tzWallToInstant(zone, y, m, d, hh, mm){
+  var guess = Date.UTC(y, m - 1, d, hh, mm);
+  var off = tzOffsetMin(zone, new Date(guess));
+  var inst = guess - off * 60000;
+  // One correction around a daylight-saving change: the offset at the guessed instant can
+  // differ from the offset at the real one.
+  var off2 = tzOffsetMin(zone, new Date(inst));
+  if (off2 !== off) inst = guess - off2 * 60000;
+  return inst;
+}
+function tzParts(zone, d){
+  var opt = { year: 'numeric', month: '2-digit', day: '2-digit' };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
+  var parts = new Intl.DateTimeFormat('en-US', opt).formatToParts(d), p = {};
+  for (var i = 0; i < parts.length; i++){ if (parts[i].type !== 'literal') p[parts[i].type] = parts[i].value; }
+  return { y: parseInt(p.year, 10), m: parseInt(p.month, 10), d: parseInt(p.day, 10) };
+}
+function tzcTimeValue(zone, d){
+  var opt = { hour: '2-digit', minute: '2-digit', hour12: false };
+  var z = tzZone(zone); if (z) opt.timeZone = z;
+  return new Intl.DateTimeFormat('en-GB', opt).format(d).replace(/^24:/, '00:');
+}
+function tzcSave(){
+  try { storeSet(TZC_KEY, JSON.stringify({ from: tzcFrom, to: tzcTo })); } catch (e) {}
+}
+function tzcPaintPlaces(fp, tp){
+  if (!fp) fp = tzFindPlace(tzcFrom) || tzFindPlace(TZC_LOCAL);
+  if (!tp) tp = tzFindPlace(tzcTo) || tzSpot();
+  if ($('tzc-from-name')) $('tzc-from-name').textContent = fp[0];
+  if ($('tzc-from-sub')) $('tzc-from-sub').textContent = fp[1];
+  if ($('tzc-to-name')) $('tzc-to-name').textContent = tp[0];
+  if ($('tzc-to-sub')) $('tzc-to-sub').textContent = tp[1];
+}
+function tzcPop(el){
+  if (!el) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
+  clearTimeout(tzcPopTimer);
+  tzcPopTimer = setTimeout(function(){ el.classList.remove('pop'); }, 190);
+}
+function tzcNoResult(msg){
+  if ($('tzc-result')) $('tzc-result').textContent = '--:--';
+  if ($('tzc-result-day')) $('tzc-result-day').innerHTML = '&nbsp;';
+  if ($('tzc-result-diff')) { $('tzc-result-diff').textContent = msg || ''; $('tzc-result-diff').classList.add('same'); }
+  if ($('tzc-equation')) $('tzc-equation').textContent = '';
+}
+function tzcCompute(){
+  if (!$('tzc-result')) return;
+  if (!tzUsable){ tzcNoResult('This phone\u2019s browser cannot look up other time zones.'); return; }
+  var fp = tzFindPlace(tzcFrom) || tzFindPlace(TZC_LOCAL);
+  var tp = tzFindPlace(tzcTo) || tzSpot();
+  tzcPaintPlaces(fp, tp);
+  var m = /^(\d{1,2}):(\d{2})/.exec(($('tzc-time') && $('tzc-time').value) || '');
+  if (!m){ tzcNoResult('Pick a time to convert.'); return; }
+  var hh = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+  if (hh > 23 || mm > 59){ tzcNoResult('Pick a time to convert.'); return; }
+  var today = tzParts(fp[2], new Date());
+  var at = new Date(tzWallToInstant(fp[2], today.y, today.m, today.d, hh, mm));
+  var outClock = tzClock(tp[2], at);
+  var shift = tzStampIndex(tzStamp(tp[2], at)) - tzStampIndex(tzStamp(fp[2], at));
+  var when = shift === 0 ? '' : (shift === 1 ? 'Tomorrow \u00b7 ' : (shift === -1 ? 'Yesterday \u00b7 ' : (shift > 0 ? '+' + shift + ' days \u00b7 ' : shift + ' days \u00b7 ')));
+  var diff = tzAheadMin(fp[2], tp[2], at);
+  var fromLabel = fp[2] === TZC_LOCAL ? 'your time' : fp[0];
+  var toLabel = tp[2] === TZC_LOCAL ? 'your time' : tp[0];
+  var diffText = diff === 0
+    ? 'The same time as ' + (fp[2] === TZC_LOCAL ? 'yours' : fp[0])
+    : tzSpanText(diff) + (diff > 0 ? ' ahead of ' : ' behind ') + fromLabel;
+  var result = $('tzc-result'), changed = result.textContent !== outClock && result.textContent !== '--:--';
+  result.textContent = outClock;
+  if (changed) tzcPop(result);
+  $('tzc-result-day').textContent = when + tzDay(tp[2], at);
+  $('tzc-result-diff').textContent = diffText;
+  $('tzc-result-diff').classList.toggle('same', diff === 0);
+  $('tzc-equation').textContent = tzClock(fp[2], at) + ' ' + fromLabel + ' = ' + outClock + ' ' + toLabel;
+}
+function tzcSetTimeNow(){
+  if (!tzUsable) return;
+  var fp = tzFindPlace(tzcFrom) || tzFindPlace(TZC_LOCAL);
+  if ($('tzc-time')) $('tzc-time').value = tzcTimeValue(fp[2], new Date());
+  tzcCompute();
+}
+function tzcSyncFeatured(){
+  if (tzcTo === TZC_LOCAL || tzcTo === tzPlace) return;
+  tzPlace = tzcTo;
+  storeSet(TZ_KEY, tzPlace);
+  tzRender();
+  tzBuildList();
+}
+function tzcSetTo(zone){
+  if (!tzFindPlace(zone)) return;
+  if (zone === tzcFrom) tzcFrom = tzcTo;
+  tzcTo = zone;
+  tzcSave();
+  tzcCompute();
+}
+function tzcChoose(zone){
+  if (!tzFindPlace(zone)) return;
+  if (tzcSheetSide === 'from'){
+    if (zone === tzcTo) tzcTo = tzcFrom;
+    tzcFrom = zone;
+  } else {
+    if (zone === tzcFrom) tzcFrom = tzcTo;
+    tzcTo = zone;
+  }
+  tzcSave();
+  tzcCloseSheet();
+  tzcCompute();
+  tzcSyncFeatured();
+}
+function tzcPaintSheet(q){
+  var list = $('tzc-sheet-list');
+  if (!list) return;
+  var rows = tzcMatches(q), now = new Date();
+  var current = tzcSheetSide === 'from' ? tzcFrom : tzcTo;
+  list.innerHTML = '';
+  if (!rows.length){
+    var empty = document.createElement('div');
+    empty.className = 'tzc-sheet-empty';
+    empty.textContent = 'No place by that name. Try a city or a country \u2014 Tokyo, Nigeria, Spain.';
+    list.appendChild(empty);
+    return;
+  }
+  for (var i = 0; i < rows.length; i++){
+    (function(p){
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'tzc-sheet-row' + (p[2] === current ? ' on' : '');
+      row.setAttribute('data-zone', p[2]);
+      var main = document.createElement('span'); main.className = 'tzc-row-main';
+      var city = document.createElement('b'); city.textContent = p[0];
+      var land = document.createElement('small'); land.textContent = p[1];
+      main.appendChild(city); main.appendChild(land);
+      var right = document.createElement('span'); right.className = 'tzc-row-time';
+      var tm = document.createElement('b'); tm.textContent = tzClock(p[2], now);
+      var df = document.createElement('small'); df.textContent = tzDiffShort(tzDiffMin(p[2], now));
+      right.appendChild(tm); right.appendChild(df);
+      var tick = document.createElement('span'); tick.className = 'tzc-row-tick'; tick.textContent = p[2] === current ? '\u2713' : '';
+      row.appendChild(main); row.appendChild(right); row.appendChild(tick);
+      row.addEventListener('click', function(){ tzcChoose(p[2]); });
+      list.appendChild(row);
+    })(rows[i]);
+  }
+}
+function tzcOpenSheet(side){
+  if (!tzUsable) return;
+  var sheet = $('tzc-sheet');
+  if (!sheet) return;
+  tzcSheetSide = side === 'to' ? 'to' : 'from';
+  if ($('tzc-sheet-title')) $('tzc-sheet-title').textContent = tzcSheetSide === 'from' ? 'Convert from where?' : 'Convert to where?';
+  var search = $('tzc-search');
+  if (search) search.value = '';
+  tzcPaintSheet('');
+  sheet.hidden = false;
+  if (search){ try { search.focus(); } catch (e) {} }
+  var raf = window.requestAnimationFrame || function(fn){ return setTimeout(fn, 0); };
+  raf(function(){ sheet.classList.add('in'); });
+}
+function tzcCloseSheet(){
+  var sheet = $('tzc-sheet');
+  if (!sheet || sheet.hidden) return;
+  sheet.classList.remove('in');
+  setTimeout(function(){ sheet.hidden = true; }, 200);
+}
+function tzcInit(){
+  tzcFrom = (tzcSaved && tzFindPlace(tzcSaved.from)) ? tzcSaved.from : TZC_LOCAL;
+  tzcTo = (tzcSaved && tzFindPlace(tzcSaved.to)) ? tzcSaved.to : tzSpot()[2];
+  if (!tzFindPlace(tzcTo)) tzcTo = tzSpot()[2];
+  if (tzcFrom === tzcTo) tzcFrom = TZC_LOCAL;
+
+  var input = $('tzc-time');
+  if (input) input.addEventListener('input', tzcCompute);
+  if ($('tzc-from-btn')) $('tzc-from-btn').addEventListener('click', function(){ tzcOpenSheet('from'); });
+  if ($('tzc-to-btn')) $('tzc-to-btn').addEventListener('click', function(){ tzcOpenSheet('to'); });
+  if ($('tzc-swap')) $('tzc-swap').addEventListener('click', function(){
+    var f = tzcFrom; tzcFrom = tzcTo; tzcTo = f;
+    this.classList.toggle('spin');
+    tzcSave();
+    tzcCompute();
+    tzcSyncFeatured();
+  });
+  if ($('tzc-now')) $('tzc-now').addEventListener('click', tzcSetTimeNow);
+  var search = $('tzc-search');
+  if (search){
+    search.addEventListener('input', function(){ tzcPaintSheet(this.value); });
+    search.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.keyCode === 13){
+        var first = tzcMatches(this.value)[0];
+        if (first) tzcChoose(first[2]);
+      }
+    });
+  }
+  var sheet = $('tzc-sheet');
+  if (sheet) sheet.addEventListener('click', function(e){ if (e.target === sheet) tzcCloseSheet(); });
+  document.addEventListener('keydown', function(e){
+    if ((e.key === 'Escape' || e.keyCode === 27) && sheet && !sheet.hidden) tzcCloseSheet();
+  });
+
+  tzcSave();
+  if (tzUsable) tzcSetTimeNow(); else tzcCompute();
 }
 
 function haversine(lat1, lon1, lat2, lon2){

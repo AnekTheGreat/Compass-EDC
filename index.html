@@ -165,15 +165,92 @@ body::before{
 .cov-result{font-size:36px;font-weight:200;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-0.5px;}
 .cov-method{font-size:14px;color:var(--text);margin-top:10px;line-height:1.5;}
 .cov-equation{font-size:13px;color:var(--dim);margin-top:8px;font-variant-numeric:tabular-nums;}
-/* 1.3.0 - TIME ZONES. The seventh chip on the Convert row is a clock, not a unit table:
-   one place's time in large type, its day, the gap from your own clock, and a searchable
-   list of places under it. Times are tabular so the ticking numbers do not jitter. */
-.tz-time{font-size:46px;font-weight:200;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1.05;margin-top:6px;}
-.tz-day{font-size:13px;color:var(--dim);margin-top:2px;}
-.tz-diff{font-size:15px;color:#2f8fd6;margin-top:12px;font-weight:500;line-height:1.4;}
+/* ---------- TIME ---------- */
+/* 1.3.5 - Time is a tab of its own between Convert and Currency. The converter at the top
+   answers "what time is it there when it is this time here"; the live Right now clock and
+   searchable place list sit underneath. Times are tabular so ticking numbers do not jitter. */
+#time-screen > *{flex:0 0 auto;}
+.tzc-hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:16px 16px 18px;margin-top:2px;
+  background:linear-gradient(160deg, rgba(255,255,255,0.72), rgba(255,255,255,0.3));
+  border:1px solid rgba(255,255,255,0.74);
+  backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 10px 28px rgba(60,120,160,0.18);
+}
+.tzc-hero::before,.tzc-hero::after{content:'';position:absolute;border-radius:50%;pointer-events:none;}
+.tzc-hero::before{
+  width:250px;height:250px;left:-95px;top:-155px;
+  background:radial-gradient(circle, rgba(91,184,242,0.52), rgba(91,184,242,0) 70%);
+  animation:tzcDrift 14s ease-in-out infinite alternate;
+}
+.tzc-hero::after{
+  width:220px;height:220px;right:-85px;bottom:-155px;
+  background:radial-gradient(circle, rgba(255,178,102,0.42), rgba(255,178,102,0) 70%);
+  animation:tzcDrift 18s ease-in-out infinite alternate-reverse;
+}
+@keyframes tzcDrift{from{transform:translate3d(0,0,0) scale(1);}to{transform:translate3d(18px,12px,0) scale(1.14);}}
+.tzc-hero > *{position:relative;}
+.tzc-eyebrow{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600;}
+.tzc-input-wrap{margin-top:2px;border-bottom:1.5px solid rgba(14,51,80,0.12);transition:border-color .2s ease;}
+.tzc-input-wrap:focus-within{border-bottom-color:#2f8fd6;}
+#tzc-time{
+  display:block;width:100%;min-width:0;font:inherit;font-size:44px;font-weight:200;line-height:1.15;
+  letter-spacing:-1px;color:var(--text);background:none;border:none;outline:none;padding:2px 0 4px;
+  font-variant-numeric:tabular-nums;color-scheme:light;
+}
+#tzc-time::-webkit-calendar-picker-indicator{opacity:.42;cursor:pointer;}
+.tzc-places{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:8px;margin-top:14px;}
+.tzc-place{
+  display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:9px 11px;border-radius:16px;font:inherit;
+  text-align:left;background:rgba(255,255,255,0.62);border:1px solid rgba(255,255,255,0.85);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.9);transition:transform .12s ease;
+}
+.tzc-place:active{transform:scale(0.97);}
+.tzc-place-k{font-size:9px;letter-spacing:1.3px;text-transform:uppercase;color:var(--dimmer);line-height:1.4;}
+.tzc-place-name{font-size:15px;font-weight:600;color:var(--text);line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tzc-place-sub{font-size:10px;color:var(--dim);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4;}
+.tzc-swap{
+  width:44px;height:44px;border-radius:50%;font:inherit;font-size:17px;color:#fff;
+  background:linear-gradient(180deg,#5bb8f2,#2f8fd6);border:1px solid #2f8fd6;
+  box-shadow:0 5px 14px rgba(47,143,214,0.35);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.tzc-swap.spin{transform:rotate(180deg);}
+.tzc-result-wrap{margin-top:16px;text-align:center;}
+.tzc-result{
+  font-size:48px;font-weight:500;line-height:1.16;letter-spacing:-1px;color:#0b3f63;
+  font-variant-numeric:tabular-nums;transition:transform .16s ease;
+}
+.tzc-result.pop{transform:scale(1.04);}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .tzc-result{
+    background:linear-gradient(90deg,#0b4a7d,#0c6b48);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+}
+.tzc-result-day{font-size:13px;color:var(--dim);margin-top:4px;min-height:18px;line-height:1.4;}
+.tzc-result-diff{font-size:13px;font-weight:600;color:#2f8fd6;margin-top:7px;min-height:18px;line-height:1.4;}
+.tzc-result-diff.same{color:var(--dim);}
+.tzc-equation{font-size:11px;color:var(--dimmer);margin-top:9px;padding-top:9px;border-top:1px solid var(--glass-line);line-height:1.5;font-variant-numeric:tabular-nums;}
+.tzc-section-head{display:flex;align-items:baseline;justify-content:space-between;margin:20px 4px 8px;}
+.tzc-section-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600;}
+.tzc-section-sub{font-size:11px;color:var(--dimmer);}
+.tz-now-card{position:relative;overflow:hidden;}
+.tz-now-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.tz-live{
+  display:inline-flex;align-items:center;gap:5px;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;
+  color:#2fa66b;background:rgba(47,166,107,0.12);border:1px solid rgba(47,166,107,0.25);
+  padding:4px 8px;border-radius:20px;font-weight:600;flex-shrink:0;
+}
+.tz-live i{width:6px;height:6px;border-radius:50%;background:#2fa66b;box-shadow:0 0 0 3px rgba(47,166,107,0.16);animation:tzPulse 2s ease-in-out infinite;}
+@keyframes tzPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.tz-time{font-size:48px;font-weight:200;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1.05;margin-top:4px;}
+.tz-day{font-size:13px;color:var(--dim);margin-top:3px;}
+.tz-diff{font-size:14px;color:#2f8fd6;margin-top:12px;font-weight:600;line-height:1.4;}
 .tz-diff.same{color:var(--dim);}
 .tz-you{font-size:12px;color:var(--dim);margin-top:10px;padding-top:10px;border-top:1px solid var(--glass-line);line-height:1.5;}
 .tz-you b{color:var(--text);font-weight:500;font-variant-numeric:tabular-nums;}
+.tz-pick-card{margin-top:12px;}
 #tz-search{width:100%;box-sizing:border-box;margin-top:8px;padding:11px 13px;border-radius:13px;background:rgba(255,255,255,0.55);border:1px solid var(--glass-line);font-size:15px;color:var(--text);outline:none;-webkit-appearance:none;appearance:none;}
 #tz-search::placeholder{color:var(--dimmer);}
 .tz-list{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:10px;}
@@ -188,6 +265,42 @@ body::before{
 .tz-item-time{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;}
 .tz-item-diff{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums;}
 .tz-hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5;}
+/* The converter's place picker: the same searchable bottom sheet as Currency, carrying
+   Your time and every city, each with its current clock and gap from you. */
+.tzc-sheet{position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(14,51,80,0.34);opacity:0;transition:opacity .2s ease;}
+.tzc-sheet[hidden]{display:none;}
+.tzc-sheet.in{opacity:1;}
+.tzc-sheet-panel{
+  width:100%;max-width:470px;margin:0 auto;max-height:82vh;display:flex;flex-direction:column;
+  border-radius:26px 26px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  background:rgba(244,250,254,0.985);border:1px solid rgba(255,255,255,0.9);
+  box-shadow:0 -12px 40px rgba(60,120,160,0.32);
+  transform:translateY(16px);transition:transform .24s cubic-bezier(.2,.9,.3,1);
+}
+.tzc-sheet.in .tzc-sheet-panel{transform:translateY(0);}
+.tzc-sheet-grip{width:44px;height:5px;border-radius:3px;background:rgba(14,51,80,0.16);margin:0 auto 10px;}
+.tzc-sheet-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:600;}
+.tzc-search{display:flex;align-items:center;gap:9px;margin-top:10px;padding:11px 13px;border-radius:15px;background:rgba(255,255,255,0.92);border:1px solid rgba(14,51,80,0.1);}
+.tzc-search span{font-size:14px;color:var(--dimmer);}
+.tzc-search input{flex:1;min-width:0;border:none;outline:none;background:none;font:inherit;font-size:16px;color:var(--text);user-select:text;-webkit-user-select:text;}
+.tzc-search input::placeholder{color:var(--dimmer);}
+.tzc-sheet-list{overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;flex:1;}
+.tzc-sheet-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 8px;font:inherit;background:none;border:none;border-bottom:1px solid rgba(14,51,80,0.07);text-align:left;border-radius:13px;color:var(--text);}
+.tzc-sheet-row:active{background:rgba(91,184,242,0.18);}
+.tzc-sheet-row.on{background:rgba(91,184,242,0.12);}
+.tzc-row-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.tzc-row-main b{font-size:14px;font-weight:600;color:var(--text);}
+.tzc-row-main small{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tzc-row-time{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;}
+.tzc-row-time b{font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.tzc-row-time small{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;}
+.tzc-row-tick{width:16px;text-align:center;font-size:14px;color:#2f8fd6;flex-shrink:0;}
+.tzc-sheet-empty{font-size:12px;color:var(--dim);padding:20px 10px;text-align:center;line-height:1.6;}
+@media (prefers-reduced-motion: reduce){
+  .tzc-hero::before,.tzc-hero::after,.tz-live i{animation:none;}
+  .tzc-swap,.tzc-result,.tzc-place,.tzc-sheet,.tzc-sheet-panel{transition:none;}
+  .tzc-result.pop{transform:none;}
+}
 .cov-actions{display:flex;gap:10px;margin-top:16px;}
 .cov-action{flex:1;padding:14px 0;border:none;border-radius:15px;font-size:13px;letter-spacing:1px;color:var(--dim);background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.8);}
 .cov-action.primary{color:#fff;background:linear-gradient(180deg,#5bb8f2,#2f8fd6);border-color:#2f8fd6;box-shadow:inset 0 1px 0 rgba(255,255,255,0.4), 0 4px 12px rgba(47,143,214,0.3);}
@@ -487,26 +600,6 @@ nav .navlabel{
       </div>
     </div>
 
-    <!-- 1.3.0 - THE TIME CHIP. Not a unit table: a clock. Pick a place and this card says
-         what time it is there, which day it is there, and how far that is from your own
-         clock - "3 hours ahead of you" - with the searchable list of places under it. -->
-    <div id="cov-tz-view" style="display:none;">
-      <div class="card glass" style="margin-top:16px;">
-        <div class="l" id="tz-place-label">Place</div>
-        <div class="tz-time" id="tz-time">--:--</div>
-        <div class="tz-day" id="tz-day">&nbsp;</div>
-        <div class="tz-diff" id="tz-diff">Pick a place below.</div>
-        <div class="tz-you">Your time <b id="tz-you-time">--:--</b> &middot; <span id="tz-you-zone">your time zone</span></div>
-      </div>
-
-      <div class="card glass" style="margin-top:12px;">
-        <div class="l">Pick a place</div>
-        <input id="tz-search" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="City, country or zone">
-        <div class="tz-list" id="tz-list"></div>
-        <div class="tz-hint" id="tz-hint"></div>
-      </div>
-    </div>
-
     <div id="cov-measure-view" style="display:none;">
       <!-- 1.1.1 - THE WAY OUT, IN THE CONTENT ITSELF. The Convert / Measure switch above is
            the only other way back, and it is a sticky flex item that two releases in a row
@@ -592,6 +685,87 @@ nav .navlabel{
             Aim the crosshair at the person's FEET on the ground and tap “Mark feet” — this finds the distance to them (phone height ÷ tan angle). Then aim at the very TOP of their head and tap “Mark head” to compute their height.
           </div>
         </div>
+    </div>
+  </section>
+
+  <!-- TIME -->
+  <section class="screen" id="time-screen">
+    <div class="topbar">
+      <span class="title">Time</span>
+      <button class="unitbtn" id="tzc-now" aria-label="Use the current time">Now</button>
+    </div>
+
+    <!-- 1.3.5 - THE TIME CONVERTER. Type a time, pick the place it is in and the place to
+         see it in; the answer follows as you type or change a place. -->
+    <div class="tzc-hero">
+      <div class="tzc-eyebrow">Time converter</div>
+      <div class="tzc-input-wrap">
+        <input id="tzc-time" type="time" value="12:00" aria-label="Time to convert">
+      </div>
+
+      <div class="tzc-places">
+        <button class="tzc-place" id="tzc-from-btn" type="button" aria-label="Change the place to convert from">
+          <span class="tzc-place-k">From</span>
+          <span class="tzc-place-name" id="tzc-from-name">Your time</span>
+          <span class="tzc-place-sub" id="tzc-from-sub">your time zone</span>
+        </button>
+        <button class="tzc-swap" id="tzc-swap" type="button" title="Swap the two places" aria-label="Swap the two places">&#8645;</button>
+        <button class="tzc-place" id="tzc-to-btn" type="button" aria-label="Change the place to convert to">
+          <span class="tzc-place-k">To</span>
+          <span class="tzc-place-name" id="tzc-to-name">London</span>
+          <span class="tzc-place-sub" id="tzc-to-sub">United Kingdom</span>
+        </button>
+      </div>
+
+      <div class="tzc-result-wrap">
+        <div class="tzc-result" id="tzc-result" aria-live="polite">--:--</div>
+        <div class="tzc-result-day" id="tzc-result-day">&nbsp;</div>
+        <div class="tzc-result-diff" id="tzc-result-diff"></div>
+        <div class="tzc-equation" id="tzc-equation"></div>
+      </div>
+    </div>
+
+    <div class="tzc-section-head">
+      <span class="tzc-section-title">Right now</span>
+      <span class="tzc-section-sub">Live clock</span>
+    </div>
+
+    <!-- 1.3.0 - THE LIVE CLOCK. Pick a place and this card says what time it is there,
+         which day it is there, and how far that is from your own clock - with the
+         searchable list of places under it. -->
+    <div class="card glass tz-now-card">
+      <div class="tz-now-top">
+        <div>
+          <div class="l" id="tz-place-label">Place</div>
+          <div class="tz-time" id="tz-time">--:--</div>
+          <div class="tz-day" id="tz-day">&nbsp;</div>
+        </div>
+        <span class="tz-live"><i></i>Live</span>
+      </div>
+      <div class="tz-diff" id="tz-diff">Pick a place below.</div>
+      <div class="tz-you">Your time <b id="tz-you-time">--:--</b> &middot; <span id="tz-you-zone">your time zone</span></div>
+    </div>
+
+    <div class="card glass tz-pick-card">
+      <div class="l">Pick a place</div>
+      <input id="tz-search" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="City, country or zone">
+      <div class="tz-list" id="tz-list"></div>
+      <div class="tz-hint" id="tz-hint"></div>
+    </div>
+
+    <!-- The place picker for the converter: a searchable sheet instead of a long native
+         dropdown, with Your time first and each place's current clock on the right. -->
+    <div class="tzc-sheet" id="tzc-sheet" hidden>
+      <div class="tzc-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="tzc-sheet-title">
+        <div class="tzc-sheet-grip"></div>
+        <div class="tzc-sheet-title" id="tzc-sheet-title">Convert from where?</div>
+        <div class="tzc-search">
+          <span aria-hidden="true">&#128269;</span>
+          <input id="tzc-search" type="search" autocomplete="off" autocapitalize="words" spellcheck="false"
+                 placeholder="Type a city, country or zone&hellip;" aria-label="Search places">
+        </div>
+        <div class="tzc-sheet-list" id="tzc-sheet-list"></div>
+      </div>
     </div>
   </section>
 
@@ -742,7 +916,7 @@ nav .navlabel{
       <div class="set-row"><div><div class="label">UNote</div><div class="sub">Notes that link themselves, with a vault behind a PIN</div></div><a class="unitbtn" style="text-decoration:none" href="https://anekthegreat.github.io/UNote/" target="_blank" rel="noopener noreferrer">Open</a></div>
     </div>
 
-    <div class="about-line">MeasureT <span id="app-version-line">v1.3.4</span> &middot; sensors: orientation, GPS, motion</div>
+    <div class="about-line">MeasureT <span id="app-version-line">v1.3.5</span> &middot; sensors: orientation, GPS, motion</div>
   </section>
 
   <nav>
@@ -762,6 +936,10 @@ nav .navlabel{
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 5L4 8l3 3M4 8h13M17 19l3-3-3-3M20 16H7"/></svg>
       <span class="navlabel">Convert</span>
     </button>
+    <button data-screen="time-screen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      <span class="navlabel">Time</span>
+    </button>
     <button data-screen="currency-screen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.2 9.8v4.4M17.8 9.8v4.4"/></svg>
       <span class="navlabel">Currency</span>
@@ -776,6 +954,6 @@ nav .navlabel{
 <!-- 1.3.1 - THE SCRIPT IS ASKED FOR BY A VERSIONED ADDRESS. GitHub Pages sends
      max-age=600 on every file, and a cache can only answer an address it has seen;
      this one is new with every release, so a stale copy cannot be handed back. -->
-<script src="app.js?v=1.3.4"></script>
+<script src="app.js?v=1.3.5"></script>
 </body>
 </html>
