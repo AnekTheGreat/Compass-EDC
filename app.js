@@ -6,9 +6,14 @@
 // ("node dev/ota.mjs" republishes updates.json and stamps sw.js/package.json;
 //  "node dev/ota.mjs --check" fails if any of the four disagree).
 // Cutting a release = bump APP_VERSION, write its CHANGELOG entry at the head, run the tool.
-var APP_VERSION = '1.3.5';
+var APP_VERSION = '1.3.6';
 var OTA_ENDPOINT = 'https://anekthegreat.github.io/Compass-EDC/updates.json';
 var CHANGELOG = [
+    { version: '1.3.6', date: 'December 20, 2026', title: 'Tips go through Google Play when MeasureT comes from Play', items: [
+      'A copy installed from Google Play now takes tips through Google Play Billing: tap <b>Pay</b> beside an amount and the Play Store&rsquo;s own sheet opens. Nothing unlocks, the same as before.',
+      'A copy installed from the APK on the releases page, or opened in the browser, keeps the five Stripe card pages, because a sideloaded copy is not distributed by Play and cannot use Play Billing.',
+      'Nothing else changed &mdash; the converter, Time, currency, measuring, the AR range finder, permissions and updates are exactly as they were.'
+    ] },
     { version: '1.3.5', date: 'December 16, 2026', title: 'Time has its own tab, with a converter at the top', items: [
       '<b>Time</b> now has its own tab, between <b>Convert</b> and <b>Currency</b>. The Time chip is gone from Convert, so Convert is units and measuring again.',
       'A <b>time converter</b> sits at the top of the Time tab: type a time, choose the place it is in and the place to convert to, and it shows the time there, the day there and how far ahead or behind it is. The two places can be swapped, and <b>Now</b> fills in the current time.',
@@ -1894,6 +1899,65 @@ if ($('app-version-line')) $('app-version-line').textContent = 'v' + APP_VERSION
 if ($('btn-check-updates')) $('btn-check-updates').addEventListener('click', function(){ checkForUpdates(true); });
 // 1.3.1 - the escape hatch in the UI, for a cache that disagrees with the server.
 if ($('btn-reload-page')) $('btn-reload-page').addEventListener('click', function(){ hardReload(APP_VERSION); });
+
+// ---------- SUPPORT / TIPS ----------
+// A copy installed from Google Play takes tips through Google Play Billing; the sideloaded APK
+// and the browser keep the Stripe links. window.PlayInstall is added by the Android build.
+var TIP_SKUS = { 2: 'tip2', 5: 'tip5', 10: 'tip10', 25: 'tip25', 50: 'tip50' };
+function playInstall(){
+  try { return !!(window.PlayInstall && typeof window.PlayInstall.isPlay === 'function' && window.PlayInstall.isPlay()); }
+  catch (e){ return false; }
+}
+function playBilling(){
+  try { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativePurchases) || null; }
+  catch (e){ return null; }
+}
+function setSupportMsg(t){ var el = $('supportStatus'); if (el) el.textContent = t; }
+async function buyPlayTip(dollars){
+  var sku = TIP_SKUS[dollars];
+  if (!sku){ setSupportMsg('This tip is not set up yet.'); return; }
+  var cap = playBilling();
+  if (!cap){ setSupportMsg('Google Play billing is not available in this copy.'); return; }
+  setSupportMsg('Opening Google Play billing...');
+  try {
+    var res = await cap.getProducts({ productIdentifiers: [sku], productType: 'inapp' });
+    var products = res && Array.isArray(res.products) ? res.products : [];
+    if (!products.length){ setSupportMsg('This tip is not set up in Google Play yet.'); return; }
+    await cap.purchaseProduct({
+      productIdentifier: sku,
+      productType: 'inapp',
+      planIdentifier: sku,
+      isConsumable: true,
+      autoAcknowledgePurchases: true
+    });
+    setSupportMsg('Thanks for the tip! You help keep MeasureT free and ad-free.');
+  } catch (err){
+    var desc = String((err && (err.message || err.name)) || err);
+    if (/cancel/i.test(desc)) setSupportMsg('Tip cancelled \u2014 thanks for considering it!');
+    else if (/pending/i.test(desc)) setSupportMsg('Payment is pending \u2014 it will finish in Google Play.');
+    else setSupportMsg("Google Play billing didn't complete \u2014 try again.");
+  }
+}
+function wireSupport(){
+  var box = $('support-tips');
+  if (!box || !playInstall()) return;
+  var rows = box.querySelectorAll('.set-row');
+  for (var i = 0; i < rows.length - 1; i++){
+    var sub = rows[i].querySelector('.sub');
+    if (sub) sub.textContent = 'Paid through Google Play';
+  }
+  var note = box.querySelector('#supportStatus');
+  if (note) note.textContent = 'Google Play takes the payment. Nothing unlocks \u2014 MeasureT is the same app either way, so this is a thank you.';
+  var links = box.querySelectorAll('a[data-tip]');
+  for (var j = 0; j < links.length; j++){
+    links[j].addEventListener('click', function(e){
+      e.preventDefault();
+      buyPlayTip(Number(this.getAttribute('data-tip')));
+    });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSupport);
+else wireSupport();
 
 // On start: wire the worker, then ask the published manifest what is out there. The check
 // waits for 'load' so it never competes with the app's own first paint, and a release the

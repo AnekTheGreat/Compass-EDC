@@ -1,6 +1,6 @@
 {
   "name": "measuret",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "private": true,
   "description": "MeasureT — measure, convert and navigate.",
   "scripts": {
@@ -9,6 +9,7 @@
     "build:android": "cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
+    "@capgo/native-purchases": "^7.19.3",
     "@capacitor/android": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
     "@capacitor/core": "^7.0.0"

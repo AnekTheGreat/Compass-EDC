@@ -892,16 +892,17 @@ nav .navlabel{
       </div>
     </div>
 
-    <!-- Support: the five Stripe Payment Links SideCut already opens - fixed amounts, a page
-         Stripe hosts. No key, no backend, and nothing unlocks. -->
+    <!-- Support: Google Play Billing in the copy installed from Play, and the five Stripe
+         Payment Links SideCut already opens in the sideloaded APK and the browser. No key, no
+         backend, and nothing unlocks. -->
     <div class="set-group glass" id="support-tips">
       <div class="set-group-title">Support</div>
-      <div class="set-row"><div><div class="label">Tip $2</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" style="text-decoration:none" href="https://buy.stripe.com/eVqcN48Yn37BeBOagIdMI00" target="_blank" rel="noopener noreferrer">Pay</a></div>
-      <div class="set-row"><div><div class="label">Tip $5</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" style="text-decoration:none" href="https://buy.stripe.com/28E4gyb6vfUn1P2dsUdMI01" target="_blank" rel="noopener noreferrer">Pay</a></div>
-      <div class="set-row"><div><div class="label">Tip $10</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" style="text-decoration:none" href="https://buy.stripe.com/4gM4gy5Mb8rVbpC1KcdMI02" target="_blank" rel="noopener noreferrer">Pay</a></div>
-      <div class="set-row"><div><div class="label">Tip $25</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" style="text-decoration:none" href="https://buy.stripe.com/6oUdR8fmLaA351e1KcdMI03" target="_blank" rel="noopener noreferrer">Pay</a></div>
-      <div class="set-row"><div><div class="label">Tip $50</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" style="text-decoration:none" href="https://buy.stripe.com/4gM8wOb6v23x8dqcoQdMI04" target="_blank" rel="noopener noreferrer">Pay</a></div>
-      <div class="set-row"><div><div class="sub">Stripe takes the payment on its own page. Nothing unlocks &mdash; MeasureT is the same app either way, so this is a thank you.</div></div></div>
+      <div class="set-row"><div><div class="label">Tip $2</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" data-tip="2" style="text-decoration:none" href="https://buy.stripe.com/eVqcN48Yn37BeBOagIdMI00" target="_blank" rel="noopener noreferrer">Pay</a></div>
+      <div class="set-row"><div><div class="label">Tip $5</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" data-tip="5" style="text-decoration:none" href="https://buy.stripe.com/28E4gyb6vfUn1P2dsUdMI01" target="_blank" rel="noopener noreferrer">Pay</a></div>
+      <div class="set-row"><div><div class="label">Tip $10</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" data-tip="10" style="text-decoration:none" href="https://buy.stripe.com/4gM4gy5Mb8rVbpC1KcdMI02" target="_blank" rel="noopener noreferrer">Pay</a></div>
+      <div class="set-row"><div><div class="label">Tip $25</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" data-tip="25" style="text-decoration:none" href="https://buy.stripe.com/6oUdR8fmLaA351e1KcdMI03" target="_blank" rel="noopener noreferrer">Pay</a></div>
+      <div class="set-row"><div><div class="label">Tip $50</div><div class="sub">Paid on Stripe&rsquo;s own card page</div></div><a class="unitbtn" data-tip="50" style="text-decoration:none" href="https://buy.stripe.com/4gM8wOb6v23x8dqcoQdMI04" target="_blank" rel="noopener noreferrer">Pay</a></div>
+      <div class="set-row"><div><div class="sub" id="supportStatus">Stripe takes the payment on its own page. Nothing unlocks &mdash; MeasureT is the same app either way, so this is a thank you.</div></div></div>
     </div>
 
     <!-- The other apps, in the same shape as the journal's and My Hub's lists: a name, what it
@@ -954,6 +955,6 @@ nav .navlabel{
 <!-- 1.3.1 - THE SCRIPT IS ASKED FOR BY A VERSIONED ADDRESS. GitHub Pages sends
      max-age=600 on every file, and a cache can only answer an address it has seen;
      this one is new with every release, so a stale copy cannot be handed back. -->
-<script src="app.js?v=1.3.5"></script>
+<script src="app.js?v=1.3.6"></script>
 </body>
 </html>
